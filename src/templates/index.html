@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MealFlow - Inventory-Aware Meal Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <h1>🍽️ MealFlow</h1>
+            <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/recipes">Recipes</a></li>
+                <li><a href="/inventory">Inventory</a></li>
+                <li><a href="/planner">Meal Planner</a></li>
+                <li><a href="/cart">Shopping Cart</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container hero">
+        <h2>🍽️ Welcome to MealFlow</h2>
+        <p>Your intelligent meal planning assistant that connects recipes, inventory, and shopping.</p>
+        <p style="font-size: 1rem; opacity: 0.85; margin-top: 0.5rem;">✨ 3 Sample recipes pre-loaded for easy testing!</p>
+        
+        <div class="features">
+            <div class="feature-card">
+                <h3>📖 Recipe Management</h3>
+                <p>Store and organize your favorite recipes</p>
+                <a href="/recipes" class="btn">Manage Recipes</a>
+            </div>
+            
+            <div class="feature-card">
+                <h3>📦 Inventory Tracking</h3>
+                <p>Keep track of what you have in stock</p>
+                <a href="/inventory" class="btn">View Inventory</a>
+            </div>
+            
+            <div class="feature-card">
+                <h3>📅 Meal Planning</h3>
+                <p>Plan your weekly meals intelligently</p>
+                <a href="/planner" class="btn">Plan Meals</a>
+            </div>
+            
+            <div class="feature-card">
+                <h3>🛒 Auto Shopping</h3>
+                <p>Generate optimized shopping lists</p>
+                <a href="/cart" class="btn">Shopping Cart</a>
+            </div>
+        </div>
+
+        <div class="workflow">
+            <h3>🚀 How It Works</h3>
+            <ol>
+                <li>📖 Add your favorite recipes (or use our samples!)</li>
+                <li>📦 Track your current inventory</li>
+                <li>📅 Create a weekly meal plan</li>
+                <li>🛒 Auto-generate shopping list</li>
+                <li>✅ Review and approve orders</li>
+            </ol>
+        </div>
+        
+        <div style="text-align: center; margin-top: 3rem;">
+            <a href="/recipes" class="btn" style="font-size: 1.25rem; padding: 1rem 2.5rem;">Get Started →</a>
+        </div>
+    </div>
+
+    <footer>
+        <p>🔒 All data encrypted locally | Privacy-first design | Powered by Flask</p>
+    </footer>
+</body>
+</html>

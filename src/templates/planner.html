@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meal Planner - MealFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <h1>🍽️ MealFlow</h1>
+            <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/recipes">Recipes</a></li>
+                <li><a href="/inventory">Inventory</a></li>
+                <li><a href="/planner" class="active">Meal Planner</a></li>
+                <li><a href="/cart">Shopping Cart</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2 style="color: white; font-size: 2rem; margin-bottom: 2rem;">📅 Weekly Meal Planner</h2>
+        
+        <div class="form-card">
+            <h3>Select Recipe Frequencies</h3>
+            <p style="color: var(--gray); margin-bottom: 1rem;">Choose how many times per week you want to cook each recipe (0-7)</p>
+            <form id="plannerForm">
+                {% if recipes %}
+                    {% for recipe in recipes %}
+                    <div class="frequency-row">
+                        <label style="font-weight: 500;">{{ recipe.name }}</label>
+                        <input type="number" min="0" max="7" value="0" 
+                               id="freq-{{ recipe.id }}" placeholder="0-7 times/week">
+                    </div>
+                    {% endfor %}
+                    <button type="button" id="generateBtn" class="btn" style="margin-top: 1rem;">🎯 Generate Meal Plan</button>
+                {% else %}
+                    <p class="empty-state">No recipes available. <a href="/recipes">Add recipes first</a>.</p>
+                {% endif %}
+            </form>
+        </div>
+
+        <div id="loadingIndicator" style="display:none; text-align: center; margin: 2rem 0;">
+            <div style="background: white; padding: 2rem; border-radius: 16px; box-shadow: var(--shadow-lg);">
+                <p style="font-size: 1.25rem; color: var(--primary);">⏳ Creating your meal plan...</p>
+            </div>
+        </div>
+
+        <div id="mealPlanResult" style="display:none;">
+            <div class="result-card" style="margin-bottom: 1.5rem;">
+                <h3 style="color: var(--primary); margin-bottom: 1rem;">📅 Your Weekly Meal Plan</h3>
+                <div id="mealPlanList"></div>
+            </div>
+
+            <div class="result-card" style="margin-bottom: 1.5rem;">
+                <h3 style="color: var(--secondary); margin-bottom: 1rem;">🛒 Shopping Needs</h3>
+                <div id="shoppingNeeds"></div>
+                <button class="btn btn-primary" onclick="goToCart()" style="margin-top: 1rem;">Generate Shopping Cart →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentDeficit = {};
+
+        // Wait for DOM to load
+        document.addEventListener('DOMContentLoaded', function() {
+            const generateBtn = document.getElementById('generateBtn');
+            if (generateBtn) {
+                generateBtn.addEventListener('click', createPlan);
+                console.log('Event listener attached to generate button');
+            }
+        });
+
+        async function createPlan(event) {
+            if (event) event.preventDefault();
+            console.log('Creating meal plan...');
+            
+            // Hide previous results
+            document.getElementById('mealPlanResult').style.display = 'none';
+            document.getElementById('loadingIndicator').style.display = 'block';
+            
+            const frequencies = {};
+            const recipeIds = [{% for recipe in recipes %}'{{ recipe.id }}'{% if not loop.last %}, {% endif %}{% endfor %}];
+            
+            recipeIds.forEach(recipeId => {
+                const freqInput = document.getElementById('freq-' + recipeId);
+                const freq = freqInput ? freqInput.value : 0;
+                console.log('Recipe ' + recipeId + ': frequency =', freq);
+                if (freq > 0) {
+                    frequencies[recipeId] = parseInt(freq);
+                }
+            });
+            
+            console.log('Frequencies:', frequencies);
+            
+            if (Object.keys(frequencies).length === 0) {
+                document.getElementById('loadingIndicator').style.display = 'none';
+                alert('⚠️ Please select at least one recipe with a frequency greater than 0!');
+                return;
+            }
+            
+            try {
+                console.log('Sending request to /api/plan...');
+                const response = await fetch('/api/plan', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({frequencies})
+                });
+                
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                document.getElementById('loadingIndicator').style.display = 'none';
+                
+                if (data.status === 'success') {
+                    displayMealPlan(data.meal_plan);
+                    displayShoppingNeeds(data.shopping_needs);
+                    currentDeficit = data.shopping_needs;
+                    document.getElementById('mealPlanResult').style.display = 'block';
+                    // Scroll to results
+                    setTimeout(() => {
+                        document.getElementById('mealPlanResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 100);
+                } else {
+                    alert('❌ Error: ' + (data.message || 'Failed to create meal plan'));
+                }
+            } catch (error) {
+                document.getElementById('loadingIndicator').style.display = 'none';
+                console.error('Error creating meal plan:', error);
+                alert('❌ Error creating meal plan: ' + error.message);
+            }
+        }
+        
+        function displayMealPlan(plan) {
+            const list = document.getElementById('mealPlanList');
+            if (plan.length === 0) {
+                list.innerHTML = '<p class="empty-state">No meals planned.</p>';
+                return;
+            }
+            list.innerHTML = plan.map(meal => `
+                <div class="meal-item">
+                    <strong style="color: var(--primary);">${meal.date}</strong>: 
+                    ${meal.recipe_name} 
+                    <span style="color: var(--gray);">(${meal.servings} servings)</span>
+                </div>
+            `).join('');
+        }
+        
+        function displayShoppingNeeds(needs) {
+            const div = document.getElementById('shoppingNeeds');
+            if (Object.keys(needs).length === 0) {
+                div.innerHTML = '<p style="color: var(--secondary); font-size: 1.125rem; padding: 1rem; background: var(--light-gray); border-radius: 8px;">✅ You have everything you need in your inventory!</p>';
+            } else {
+                div.innerHTML = '<ul style="list-style: none; padding: 0;">' + 
+                    Object.entries(needs).map(([item, qty]) => 
+                        `<li style="padding: 0.75rem; margin: 0.5rem 0; background: var(--light-gray); border-radius: 8px; border-left: 4px solid var(--warning);">
+                            <strong>${item}</strong>: ${qty.toFixed(2)} units needed
+                        </li>`
+                    ).join('') + 
+                '</ul>';
+            }
+        }
+        
+        function goToCart() {
+            sessionStorage.setItem('deficit', JSON.stringify(currentDeficit));
+            window.location.href = '/cart';
+        }
+    </script>
+</body>
+</html>

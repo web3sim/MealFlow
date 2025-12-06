@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipes - MealFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <h1>🍽️ MealFlow</h1>
+            <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/recipes" class="active">Recipes</a></li>
+                <li><a href="/inventory">Inventory</a></li>
+                <li><a href="/planner">Meal Planner</a></li>
+                <li><a href="/cart">Shopping Cart</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h2 style="color: white; font-size: 2rem;">📖 Recipe Management</h2>
+            <button class="btn" onclick="showAddRecipe()">+ Add New Recipe</button>
+        </div>
+        
+        <div style="background: rgba(255,255,255,0.95); padding: 1.5rem; border-radius: 16px; margin-bottom: 2rem; box-shadow: var(--shadow-lg);">
+            <p style="margin: 0; color: var(--gray);">
+                ✨ <strong>3 sample recipes</strong> are pre-loaded for testing: Spaghetti Carbonara, Chicken Stir Fry, and Greek Salad. 
+                You can use these immediately or add your own!
+            </p>
+        </div>
+        
+        <div id="addRecipeForm" style="display:none;" class="form-card">
+            <h3>Add New Recipe</h3>
+            <form onsubmit="addRecipe(event)">
+                <input type="text" id="recipeId" placeholder="Recipe ID (e.g., pasta-001)" required>
+                <input type="text" id="recipeName" placeholder="Recipe Name" required>
+                <input type="number" id="recipeServings" placeholder="Servings" required>
+                <textarea id="recipeInstructions" placeholder="Instructions" rows="3"></textarea>
+                
+                <h4>Ingredients</h4>
+                <div id="ingredientsList">
+                    <div class="ingredient-row">
+                        <input type="text" placeholder="Name" class="ing-name" required>
+                        <input type="number" step="0.1" placeholder="Qty" class="ing-qty" required>
+                        <input type="text" placeholder="Unit" class="ing-unit" required>
+                    </div>
+                </div>
+                <button type="button" onclick="addIngredientRow()">+ Add Ingredient</button>
+                
+                <div style="margin-top: 15px;">
+                    <button type="submit" class="btn">Save Recipe</button>
+                    <button type="button" onclick="hideAddRecipe()">Cancel</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="recipes-list">
+            {% if recipes %}
+                {% for recipe in recipes %}
+                <div class="recipe-card">
+                    <h3>{{ recipe.name }}</h3>
+                    <p><strong>Servings:</strong> {{ recipe.servings }}</p>
+                    <p><strong>Ingredients:</strong></p>
+                    <ul>
+                        {% for ing in recipe.ingredients %}
+                        <li>{{ ing.quantity }} {{ ing.unit }} {{ ing.name }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% if recipe.instructions %}
+                    <p><strong>Instructions:</strong> {{ recipe.instructions }}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="empty-state">No recipes yet. Add your first recipe to get started!</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        function showAddRecipe() {
+            document.getElementById('addRecipeForm').style.display = 'block';
+        }
+        
+        function hideAddRecipe() {
+            document.getElementById('addRecipeForm').style.display = 'none';
+        }
+        
+        function addIngredientRow() {
+            const list = document.getElementById('ingredientsList');
+            const row = document.createElement('div');
+            row.className = 'ingredient-row';
+            row.innerHTML = `
+                <input type="text" placeholder="Name" class="ing-name" required>
+                <input type="number" step="0.1" placeholder="Qty" class="ing-qty" required>
+                <input type="text" placeholder="Unit" class="ing-unit" required>
+            `;
+            list.appendChild(row);
+        }
+        
+        async function addRecipe(event) {
+            event.preventDefault();
+            
+            const ingredients = [];
+            document.querySelectorAll('.ingredient-row').forEach(row => {
+                ingredients.push({
+                    name: row.querySelector('.ing-name').value,
+                    quantity: parseFloat(row.querySelector('.ing-qty').value),
+                    unit: row.querySelector('.ing-unit').value
+                });
+            });
+            
+            const recipe = {
+                id: document.getElementById('recipeId').value,
+                name: document.getElementById('recipeName').value,
+                servings: parseInt(document.getElementById('recipeServings').value),
+                instructions: document.getElementById('recipeInstructions').value,
+                ingredients: ingredients
+            };
+            
+            const response = await fetch('/api/recipes', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(recipe)
+            });
+            
+            if (response.ok) {
+                alert('Recipe added successfully!');
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
